@@ -354,6 +354,34 @@ Object.assign(fresh,{
 'pinwheel steps':d=>row(3,(i,k)=>{const q=J(x(d,2,3),7,7,0,P,{},1.3);spin(q,k*x(d,1.2,2.4),6.5)}),
 'bounce tower':d=>row(3,()=>{J(gp(d),2.6,2.6,0,P,{bounce:18});J(x(d,2,3.4),3,3,0,L,{},3.5)})
 })
+//slopes. positive angle climbs, gravity is what slows you down
+function sl(gap,len,w,deg,col=O,ex){const t=deg*Math.PI/180,run=len*Math.cos(t),rise=len*Math.sin(t)
+const[a,b]=fw(),q=put(gap+run/2+.5*Math.sin(t),0,w,len,col,ex,rise/2-.5*Math.cos(t)+.5)
+q.m.quaternion.setFromAxisAngle(v(-b,0,a),t);q.q=q.m.quaternion;q.qi=q.q.clone().invert()
+const[x0,z0]=at(gap,0),[x1,z1]=at(gap+run,0)
+q.ramp={a:{x:x0,y,z:z0},b:{x:x1,y:y+rise,z:z1},side:{x:-b,z:a},w}
+y+=rise;move(gap+run);return q}
+const deg=d=>mix2(13,20,d), up=(amp,sp,i)=>move3(amp,sp,i,'y')
+Object.assign(fresh,{
+'first climb':d=>{sl(1,12,5,deg(d));J(gp(d),5,4,0,O)},
+'twin peaks':d=>row(2,()=>{sl(1,9,4,deg(d),U);sl(0,9,4,-deg(d),U)}),
+'ramp gaps':d=>row(3,()=>sl(gp(d)-.6,7,x(d,4.4,2.6),deg(d),G)),
+'ice ramp':d=>{sl(1,13,x(d,5,3),x(d,9,14),I,{ice:true});J(gp(d),5,3,0,I,{ice:true})},
+'belt ramp':d=>{const[a,b]=fw();sl(1,13,4,x(d,11,15),D,{conv:v(-a*x(d,1,3),0,-b*x(d,1,3))});J(gp(d),4,3,0,D)},
+'ski jump':d=>{sl(1,10,4,-deg(d),L);J(x(d,5,7.4),6,x(d,4,2.6),0,O)},
+'narrow climb':d=>{sl(1,16,x(d,3,2),deg(d),W);J(gp(d),4,3,0,W)},
+'climb and hurdle':d=>row(2,()=>{sl(1,9,4,deg(d),B);K(3,0,4,.6,.9);J(0,7,4,0,B)}),
+'bobbing ramps':d=>row(3,(i)=>sl(gp(d)-1,7,4,deg(d),P,up(x(d,.6,1.3),x(d,1,1.8),i))),
+'spin summit':d=>{sl(1,10,5,deg(d),Y);const q=J(0,11,11,0,Y);spin(q,x(d,1.4,2.6),10)},
+'ramp stairs':d=>row(4,(i)=>sl(i?x(d,1.8,3.2):1,5,x(d,4,2.4),deg(d),S[i%2])),
+'valley':d=>{sl(1,10,4,-deg(d),G);J(gp(d),3,3,0,G);sl(gp(d),10,4,deg(d),G)},
+'summit belts':d=>{sl(1,10,4,deg(d),O);J(gp(d),12,4,0,D,{conv:cv(0,x(d,2,5))});sl(1,8,4,-deg(d),O)},
+'frozen hill':d=>{sl(1,9,4,x(d,9,13),I,{ice:true});J(0,8,4,0,I,{ice:true});sl(0,9,x(d,4,2.6),-x(d,9,14),I,{ice:true})},
+//platforms that ride up and down
+'bobbing ice':d=>row(4,(i,k)=>J(gp(d)-.8,4,x(d,4,2.6),k*1.5,I,{ice:true,...up(x(d,.7,1.5),x(d,1,1.9),i)})),
+'belt waves':d=>row(4,(i,k)=>J(gp(d)-.8,5,3.4,0,D,{conv:cv(k*x(d,2,5),0),...up(x(d,.7,1.5),x(d,1,1.8),i)}))
+})
+const slopes=Object.keys(fresh).slice(-16,-2)
 const names4=Object.keys(fresh)
 const groups=[
 'pillar hop,spiral up,broken bridge,corkscrew,tall blocks,downhill,rise and drop,diamond path,twin rails,snake,long leaps,side leaps,offset pillars,split bridge,ring of pads,ziggurat,gap ladder',
@@ -364,18 +392,20 @@ const groups=[
 'double blade,triple blade,cross blades,blade bridge,blade garden,low blade run,lift and blade,pinwheel steps',
 'drift lanes,turbo launch,pinch belt,sorting line',
 'ice stairs,glacier slalom,skate rail'].map(g=>g.split(','))
-const belts=['drift lanes','turbo launch','wrong way','belt stairs','pinch belt','belt ferry','crossfire belt','sprint and brake','spin belt','sorting line']
-const ices=['ice stairs','glacier slalom','skate rail','ice floes','frozen blender','slip and spring','ice checkers','frozen beam','ice sweepers','ice lifts']
+const belts=['drift lanes','turbo launch','wrong way','belt waves','pinch belt','belt ferry','crossfire belt','sprint and brake','spin belt','sorting line','belt stairs','belt chicane','escalator','lift belts','red conveyor']
+const ices=['ice stairs','bobbing ice','skate rail','ice floes','frozen blender','slip and spring','ice checkers','frozen beam','ice sweepers','ice lifts','glacier slalom','frozen corridor']
 const others=groups.slice(0,6).flat()
-//conveyor debuts at stage 35, ice at 38, and both stay rare
-const beltat=[4,11,18,25,32,39,46,53,60,67],iceat=[7,14,21,28,35,42,49,56,63,69]
+const beltat=[4,9,13,17,22,26,31,35,39,43,47,51,58,64,69],iceat=[7,11,15,21,27,32,36,44,54,61,67,57],slopeat=[19,24,29,33,37,41,45,49,53,56,59,62,65,68]
 let recent=[],used=0
 for(let i=0;i<70;i++){
 const d=Math.min(1,i/39),count=2+Math.min(3,i/13|0)
 seed=5000+i*7919;rnd();rnd()
-const star=beltat.includes(i)?belts[beltat.indexOf(i)]:iceat.includes(i)?ices[iceat.indexOf(i)]:others[(used++*29)%others.length]
+const star=beltat.includes(i)?belts[beltat.indexOf(i)]:iceat.includes(i)?ices[iceat.indexOf(i)]:slopeat.includes(i)?slopes[slopeat.indexOf(i)]:others[(used++*29)%others.length]
 const mine=[star]
 while(mine.length<count){const k=pick2(others);if(!mine.includes(k)&&!recent.includes(k))mine.push(k)}
+//the later the stage, the more side sections turn into ice, belts or slopes
+const special=[...(i>4?belts.slice(0,beltat.filter(n=>n<i).length):[]),...ices.slice(0,iceat.filter(n=>n<i).length),...slopes.slice(0,slopeat.filter(n=>n<i).length)]
+for(let j=1;j<mine.length;j++)if(special.length&&rnd()<.2+i/140){const k=pick2(special);if(!mine.includes(k)&&!recent.includes(k))mine[j]=k}
 recent=mine
 if(i%3==1)mine.reverse()
 all.push([star,()=>{
@@ -407,12 +437,18 @@ const arrowc=document.createElement('canvas');arrowc.width=arrowc.height=64
 {const g=arrowc.getContext('2d');g.strokeStyle='#ffe600';g.lineWidth=11;g.beginPath();g.moveTo(12,42);g.lineTo(32,20);g.lineTo(52,42);g.stroke()}
 const arrows=[]
 for(const s of solids){if(!s.conv)continue
-const c=s.conv,alongx=Math.abs(c.x)>Math.abs(c.z),len=(alongx?s.half.x:s.half.z)*2,wide=(alongx?s.half.z:s.half.x)*2
-const tex=new THREE.CanvasTexture(arrowc);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(Math.max(1,Math.round(wide/2.2)),len/2.5)
-const geo=new THREE.PlaneGeometry(wide,len);geo.rotateX(-Math.PI/2)
+const c=s.conv,speed=Math.hypot(c.x,c.z),dx=c.x/speed,dz=c.z/speed
+const tex=new THREE.CanvasTexture(arrowc);tex.wrapS=tex.wrapT=THREE.RepeatWrapping
+//the sheet is exactly the belt's size, only the pattern on it turns toward the push
+const geo=new THREE.PlaneGeometry(s.half.x*2,s.half.z*2);geo.rotateX(-Math.PI/2)
+const at4=geo.attributes.position,uv=geo.attributes.uv
+for(let k=0;k<4;k++){const x=at4.getX(k),z=at4.getZ(k);uv.setXY(k,(z*dx-x*dz)/2.2,(x*dx+z*dz)/2.5)}
 const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false}))
-m.position.set(s.base.x,s.base.y+s.half.y+.03,s.base.z);m.rotation.y=Math.atan2(-c.x,-c.z);scene.add(m)
-arrows.push({tex,m,s,speed:Math.hypot(c.x,c.z)})}
+//sit on the top face, tilted the same as the belt under it
+const off=v(0,s.half.y+.05,0)
+if(s.q){off.applyQuaternion(s.q);m.quaternion.copy(s.q)}
+m.position.copy(s.m.position).add(off);scene.add(m)
+arrows.push({tex,m,s,off,speed})}
 
 //the ball, striped with a little hat ring
 const R=.8
@@ -548,9 +584,11 @@ pos.addScaledVector(vel,dt)
 ground=null
 for(const s of solids){
 if(Math.abs(pos.z-s.m.position.z)>s.half.z+R||Math.abs(pos.x-s.m.position.x)>s.half.x+R)continue
-const p=pos.clone().sub(s.m.position),n=collide(p,s.half)
+const p=pos.clone().sub(s.m.position);if(s.q)p.applyQuaternion(s.qi)
+const n=collide(p,s.half)
 if(!n)continue
 if(s.kill)return die()
+if(s.q){p.applyQuaternion(s.q);n.applyQuaternion(s.q)}
 pos.copy(p.add(s.m.position))
 const into=vel.dot(n)
 if(into<0){if(n.y<.6&&into<-2){const k=Math.min(1,-into/14);beep(190,60,.09,'square',.04+k*.1)}
@@ -659,7 +697,7 @@ if(off>0)cam.setViewOffset(innerWidth,innerHeight,-off,0,innerWidth,innerHeight)
 sun.position.copy(sun.target.position).add(v(10,20,8))
 sky.position.copy(cam.position)
 for(const q of solids)q.m.visible=Math.abs(q.m.position.z-cam.position.z)<200+q.half.z
-for(const a of arrows){a.m.position.x=a.s.m.position.x;a.m.position.z=a.s.m.position.z}
+for(const a of arrows)a.m.position.copy(a.s.m.position).add(a.off)
 for(const a of arrows)a.tex.offset.y=-(now/1000*a.speed/2.5)%1
 ren.render(scene,cam)
 requestAnimationFrame(loop)}
